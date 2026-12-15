@@ -59,7 +59,7 @@ export default {
       {
       const room = (u.searchParams.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
       if (room.length !== 4) return new Response("Bad room code", { status: 400 });
-      return env.ROOM.get(env.ROOM.idFromName(room)).fetch(req);
+      return env.ROOM.get(env.ROOM.idFromName(room), { locationHint: "apac" }).fetch(req);
     }
     return env.ASSETS.fetch(req);
   },

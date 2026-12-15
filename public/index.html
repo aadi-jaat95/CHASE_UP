@@ -123,7 +123,8 @@ function step(dt){if(scr=='end'||(scr=='pause'&&Object.keys(R.dv).length<2))retu
  for(const a of PT){a.s=Math.min(1,a.s+dt*3);if(a.u&&!orb)a.a-=dt*1.5}
  if(!isH()||G.demo){}else if(PT.length&&PT[0].a<=0){PT=[];G.pt=15+Math.random()*5}else if(!PT.length&&!orb&&!G.over&&G.ps.length){G.pt-=dt;if(G.pt<=0)spawnPT()}
  for(const q of Q){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.g*dt;q.l-=dt}Q=Q.filter(q=>q.l>0);
- if(!G.over&&G.ps.length){G.t-=dt;if(isH()){if(G.cd>0)G.cd-=dt;else tag();if(G.m=='c2'&&G.h.alive)G.h.hold+=dt*1000;if(G.t<=0)end()}}
+ if(!G.over&&G.ps.length){G.t-=dt;if(isH()){if(G.cd>0)G.cd-=dt;if(G.m=='c2'&&G.h.alive)G.h.hold+=dt*1000;if(G.t<=0)end()}}
+ tagL();if(!isH()&&G.cd>0)G.cd-=dt;
  if(lastG!==G){lastG=G;lastH=G.h}else if(G.h!==lastH){lastH=G.h;if(!G.over&&!G.demo)S.pass()}
  if(G.m&&G.m[0]=='b'&&!G.over&&!G.demo&&G.t<5){const k=Math.ceil(G.t);if(k!==lastK){lastK=k;S.tick()}}else lastK=-1;
  hud.textContent=G.over||!G.ps.length?'':fmt(G.t);
@@ -271,10 +272,15 @@ const isH=()=>me>=0&&me==host;
 function show(h,k){scr='menu';cv.style.display='block';hud.textContent='';ui.className='scr';ui.innerHTML=h;if(!k&&!G.demo)demo()}
 function demo(){loadMap(Math.random()<.5?0:1);const ps=[];for(let i=0;i<6;i++){const[a,c,y]=PL[Math.random()*PL.length|0];ps.push({i,x:a+Math.random()*(c-a-PW),y:y-PH,vx:0,vy:0,on:1,co:0,f:1,c:COL[i],k:KM[0],alive:1,fr:0,hold:0,ai:{},at:0})}G={ps,over:1,demo:1,t:0,h:null,cd:0,m:'',pt:0};Q=[];orb=null}
 function bots(dt){for(const p of G.ps){p.at-=dt;if(p.at<=0){p.at=.4+Math.random()*1.2;const r=Math.random();p.ai[p.k[0]]=r<.4;p.ai[p.k[1]]=r>.6;p.ai[p.k[2]]=Math.random()<.5}}}
-function rl(p,dt){if(Math.hypot(p.tx-p.x,p.ty-p.y)>200){p.x=p.tx;p.y=p.ty}p.tx+=p.vx*dt;p.ty+=p.vy*dt;const k=1-Math.exp(-dt*30);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}
+function rl(p,dt){if(Math.hypot(p.tx-p.x,p.ty-p.y)>200){p.x=p.tx;p.y=p.ty}const k=1-Math.exp(-dt*30);p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k}
 function net(dt){if(me<0||G.demo||!G.ps.length)return;nt+=dt;gt+=dt;
  if(nt>.014){nt=0;snd({t:'pos',p:G.ps.filter(p=>!p.rm&&p.alive).map(p=>[p.i,+p.x.toFixed(1),+p.y.toFixed(1),Math.round(p.vx),Math.round(p.vy),p.f,+p.on,+!!p.fr,+(p.sl>0)])})}
- if(isH()&&gt>.05){gt=0;snd({t:'gs',tm:G.t,h:G.h.i,al:G.ps.map(p=>+p.alive),hd:G.ps.map(p=>Math.round(p.hold)),cd:G.cd,PT,pt:G.pt})}}
+ if(isH()&&gt>.05){gt=0;sgs()}}
+function sgs(){snd({t:'gs',tm:G.t,h:G.h.i,al:G.ps.map(p=>+p.alive),hd:G.ps.map(p=>Math.round(p.hold)),cd:G.cd,PT,pt:G.pt})}
+function applyTag(q){G.h=q;G.cd=.5;burst(q.x+10,q.y+13,14,[q.c,'#fff'],160,300,.5);sgs()}
+function tagTo(q){if(isH())applyTag(q);else{G.h=q;G.cd=.5;G.ign=T+.3;burst(q.x+10,q.y+13,14,[q.c,'#fff'],160,300,.5);snd({t:'tag',a:q.i})}}
+function tagL(){if(me<0||G.demo||G.over||!G.ps.length||G.cd>0||!G.h||!G.h.alive||G.h.fr)return;const h=G.h,b=G.m[0]=='b';
+ for(const q of G.ps){if(q===h||!q.alive||q.fr)continue;if(Math.abs(q.x-h.x)<PW&&Math.abs(q.y-h.y)<PH){if((b?h:q).rm)continue;tagTo(q);break}}}
 function doOrb(m){if(orb||!PT.length||PT[0].u)return;const p=G.ps[m.pid];if(!p||!p.alive)return;PT[0].u=PT[1].u=1;orb={a:PT[m.a],b:PT[1-m.a],t:0,p};p.fr=1;p.vx=p.vy=0;burst(orb.a.x,orb.a.y,16,['#ff7a7a','#fff'],140,0,.5);S.portal()}
 function ptl(p,i){p.wt=1;setTimeout(()=>p.wt=0,700);const o={t:'orb',pid:p.i,a:i};if(isH()){if(!orb&&PT.length&&!PT[0].u){snd(o);doOrb(o)}}else snd({t:'ptl',pid:p.i,a:i})}
 function go2(i){snd({t:'cfg',step:i,cfg:{...cfg}})}
@@ -333,9 +339,10 @@ function rcv(m){const t=m.t;
  else if(t=='start')begin(m);
  else if(G.demo)return;
  else if(t=='pos'){for(const[i,x,y,vx,vy,f,on,fr,sl]of m.p){const p=G.ps[i];if(p&&p.rm){p.tx=x;p.ty=y;p.vx=vx;p.vy=vy;p.f=f;p.on=on;p.fr=fr;p.sl=sl?1:0}}}
- else if(t=='gs'){if(!isH()){G.t=m.tm;G.h=G.ps[m.h];G.ps.forEach((p,i)=>{p.alive=!!m.al[i];p.hold=m.hd[i]});G.cd=m.cd;PT=m.PT;G.pt=m.pt}}
+ else if(t=='gs'){if(!isH()){G.t=m.tm;if(T>=(G.ign||0)){G.h=G.ps[m.h];G.cd=m.cd}G.ps.forEach((p,i)=>{p.alive=!!m.al[i];p.hold=m.hd[i]});PT=m.PT;G.pt=m.pt}}
  else if(t=='ptl'){if(isH()){const o={t:'orb',pid:m.pid,a:m.a};if(!orb&&PT.length&&!PT[0].u){snd(o);doOrb(o)}}}
  else if(t=='orb')doOrb(m);
+ else if(t=='tag'){if(isH()&&G.cd<=0&&!G.over){const q=G.ps[m.a];if(q&&q.alive&&!q.fr&&q!==G.h)applyTag(q)}}
  else if(t=='boom'){if(G.ps[m.i])boom(G.ps[m.i])}
  else if(t=='fin')fin({t:m.o.t,r:m.o.r.map(([i,l,s])=>[G.ps[i],l,s])});
  else if(t=='left'){G.ps.forEach(p=>{if(p.dev==m.slot)p.alive=false});if(isH())chk()}}
